@@ -129,16 +129,18 @@ class AccountDeletionIntegrationTest extends AbstractIntegrationTest {
      * had made an LLM call — {@code fk_llm_usage_event_user} / {@code fk_llm_usage_event_tenant}
      * are NO ACTION in the Liquibase schema. The integration schema is Hibernate create-drop
      * (no FKs for plain Long columns), so the test re-creates both FKs as in production;
-     * Postgres DDL is transactional, so they roll back with the test.
+     * Postgres DDL is transactional, so they roll back with the test. {@code NOT VALID} skips
+     * checking rows other tests left in the shared container (e.g. random tenant ids) while
+     * still enforcing the FKs on this test's inserts and on the user/tenant deletes.
      */
     @Test
     @Transactional
     void deleteAccount_removesLlmUsageEventsThatReferenceUserAndTenant() {
         entityManager.flush();
         entityManager.createNativeQuery("ALTER TABLE llm_usage_event ADD CONSTRAINT fk_llm_usage_event_user_it "
-                + "FOREIGN KEY (user_id) REFERENCES users(id)").executeUpdate();
+                + "FOREIGN KEY (user_id) REFERENCES users(id) NOT VALID").executeUpdate();
         entityManager.createNativeQuery("ALTER TABLE llm_usage_event ADD CONSTRAINT fk_llm_usage_event_tenant_it "
-                + "FOREIGN KEY (tenant_id) REFERENCES tenant(id)").executeUpdate();
+                + "FOREIGN KEY (tenant_id) REFERENCES tenant(id) NOT VALID").executeUpdate();
         for (int i = 0; i < 2; i++) {
             entityManager.createNativeQuery("INSERT INTO llm_usage_event (tenant_id, user_id, source, provider, model, "
                     + "request_kind, input_tokens, output_tokens, total_tokens, est_input_cost, est_output_cost, "

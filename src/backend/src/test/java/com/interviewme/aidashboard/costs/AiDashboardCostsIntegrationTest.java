@@ -5,6 +5,7 @@ import com.interviewme.aidashboard.costs.CostsDashboardResponse.StageRow;
 import com.interviewme.aidashboard.costs.CostsDashboardResponse.StrategyRow;
 import com.interviewme.integration.AbstractIntegrationTest;
 import com.interviewme.model.User;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,6 +67,12 @@ class AiDashboardCostsIntegrationTest extends AbstractIntegrationTest {
         audit(tenant, "VECTOR", "VECTOR", 100, "claude", 10, 1, "0.0", null);  // no trace: no stage rows
         audit(otherTenant, "GRAPH", "GRAPH", 99_999, "claude", 1, 1, "9.0",
             "{\"stageLatencies\":{\"graph\":99999}}");
+    }
+
+    @AfterEach
+    void cleanUp() {
+        jdbc.update("DELETE FROM llm_usage_event WHERE tenant_id IN (?, ?)", tenant, otherTenant);
+        jdbc.update("DELETE FROM rag_audit WHERE tenant_id IN (?, ?)", tenant, otherTenant);
     }
 
     @Test
